@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Art of Concentration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background: radial-gradient(circle at center, #0c2e1d 0%, #051b0f 100%);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        .card {
+            width: 100%;
+            aspect-ratio: 2.8 / 4;
+            perspective: 1000px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+        }
+        .card-back {
+            background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+            border: 5px solid #f8fafc;
+        }
+        .card-front {
+            background: white;
+            transform: rotateY(180deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <header class="text-center py-4 bg-black/40">
+        <h1 class="text-3xl font-serif font-black text-amber-300">THE ART OF CONCENTRATION</h1>
+    </header>
+
+    <div id="game" class="flex-1 flex flex-col p-4">
+        <div class="flex justify-between text-sm mb-4">
+            <button onclick="backToMenu()" class="text-slate-400 hover:text-white">← Menu</button>
+            <div>Moves: <span id="moves" class="text-amber-400 font-bold">0</span></div>
+        </div>
+
+        <div id="grid" class="grid grid-cols-6 sm:grid-cols-8 gap-2 flex-1">
+            <!-- Cards go here -->
+        </div>
+    </div>
+
+    <script>
+        let cards = [];
+        let flipped = [];
+        let matched = 0;
+        let moves = 0;
+
+        const ranks = ['A','3','4','5','6','7','8','9','10','J','Q','K'];
+        const suits = ['♥','♦','♠','♣'];
+
+        function createDeck() {
+            let deck = [];
+            suits.forEach(suit => {
+                ranks.forEach(rank => {
+                    deck.push({ rank, suit, color: (suit==='♥'||suit==='♦') ? 'red' : 'black', flipped: false, matched: false });
+                });
+            });
+            return deck.sort(() => Math.random() - 0.5);
+        }
+
+        function render() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            
+            cards.forEach((card, i) => {
+                const div = document.createElement('div');
+                div.className = `card ${card.flipped || card.matched ? 'flipped' : ''}`;
+                div.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-back"></div>
+                        <div class="card-front text-4xl font-black ${card.color === 'red' ? 'text-red-600' : 'text-slate-900'}">
+                            ${card.rank}<br>${card.suit}
+                        </div>
+                    </div>
+                `;
+                div.addEventListener('click', () => tapCard(i));
+                grid.appendChild(div);
+            });
+        }
+
+        function tapCard(i) {
+            const card = cards[i];
+            if (card.flipped || card.matched || flipped.length >= 2) return;
+
+            card.flipped = true;
+            flipped.push(i);
+            render();
+
+            if (flipped.length === 2) {
+                moves++;
+                document.getElementById('moves').textContent = moves;
+                setTimeout(checkMatch, 900);
+            }
+        }
+
+        function checkMatch() {
+            const [a, b] = flipped;
+            if (cards[a].rank === cards[b].rank && cards[a].suit === cards[b].suit) {
+                cards[a].matched = true;
+                cards[b].matched = true;
+                matched++;
+            } else {
+                cards[a].flipped = false;
+                cards[b].flipped = false;
+            }
+            flipped = [];
+            render();
+
+            if (matched === 24) {
+                setTimeout(() => alert("🎉 Congratulations! You won!"), 500);
+            }
+        }
+
+        function startGame() {
+            cards = createDeck();
+            flipped = [];
+            matched = 0;
+            moves = 0;
+            document.getElementById('moves').textContent = '0';
+            render();
+        }
+
+        function backToMenu() {
+            if (confirm("Go back to menu?")) {
+                window.location.reload();
+            }
+        }
+
+        // Auto start
+        window.onload = startGame;
+    </script>
+</body>
+</html>
